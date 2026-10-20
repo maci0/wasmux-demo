@@ -114,6 +114,18 @@ The prebuilt, already-patched `dist/vmlinux.wasm` is what the demo
 serves. `vmlinux.wasm` at the repo root is the unpatched build (the
 patch step is part of the build scripts).
 
+## Release checks
+
+Runtime release: **0.2.0**. The bundled kernel remains Linux 7.2.1.
+
+```sh
+./scripts/check.sh
+./scripts/build-demo.sh
+bun test ./scripts/boot-linux.test.ts
+```
+
+The Pages workflow runs the scripted boot and clean-reboot check before deployment.
+
 ## Run
 
 ### Browser (GitHub Pages)

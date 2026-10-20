@@ -105,39 +105,38 @@ export class LinuxKernel {
   }
 
   private buildImports(): Record<string, unknown> {
-    const self = this;
     return {
-      wasm_console_write(ptr: number, len: number) {
-        self.cb.onConsole(new TextDecoder().decode(self.bytes().subarray(ptr, ptr + len)));
+      wasm_console_write: (ptr: number, len: number) => {
+        this.cb.onConsole(new TextDecoder().decode(this.bytes().subarray(ptr, ptr + len)));
       },
-      wasm_net_send(ptr: number, len: number) {
-        self.cb.onFrame?.(self.bytes().slice(ptr, ptr + len));
+      wasm_net_send: (ptr: number, len: number) => {
+        this.cb.onFrame?.(this.bytes().slice(ptr, ptr + len));
       },
-      wasm_net_recv(ptr: number, maxLen: number): number {
-        const frame = self.frames.shift();
+      wasm_net_recv: (ptr: number, maxLen: number): number => {
+        const frame = this.frames.shift();
         if (!frame) return 0;
         const n = Math.min(frame.length, maxLen);
-        self.bytes().set(frame.subarray(0, n), ptr);
+        this.bytes().set(frame.subarray(0, n), ptr);
         return n;
       },
-      wasm_exit(code: number) {
-        self.cb.onExit?.(code);
+      wasm_exit: (code: number) => {
+        this.cb.onExit?.(code);
         throw new KernelExit(code);
       },
-      wasm_time_ms(): bigint {
-        return BigInt(Math.floor(self.cb.getTimeMs()));
+      wasm_time_ms: (): bigint => {
+        return BigInt(Math.floor(this.cb.getTimeMs()));
       },
-      wasm_time_ns(): bigint {
-        return BigInt(Math.floor(self.cb.getTimeMs() * 1e6));
+      wasm_time_ns: (): bigint => {
+        return BigInt(Math.floor(this.cb.getTimeMs() * 1e6));
       },
-      wasm_timer_arm(_ns: bigint) {
+      wasm_timer_arm: (_ns: bigint) => {
         // One-shot timer: with a cooperative kernel the runtime cannot
         // preempt an in-flight start_kernel() call, so ticks are dropped
         // until the kernel yields.  The boot path does not depend on them
         // (loops_per_jiffy is preset via the lpj= command line).
       },
-      wasm_random(ptr: number, len: number): number {
-        const dst = self.bytes().subarray(ptr, ptr + len);
+      wasm_random: (ptr: number, len: number): number => {
+        const dst = this.bytes().subarray(ptr, ptr + len);
         if (typeof crypto !== "undefined" && crypto.getRandomValues) {
           crypto.getRandomValues(dst as unknown as Uint8Array);
         } else {
@@ -145,7 +144,7 @@ export class LinuxKernel {
         }
         return len;
       },
-      wasm_shell_wait(): number {
+      wasm_shell_wait: (): number => {
         // The browser cannot block a synchronous wasm call.  Unwind so the
         // UI can show the terminal; sendInput() drives the shell from then
         // on.  The throw unwinds the whole boot chain, which is fine: the

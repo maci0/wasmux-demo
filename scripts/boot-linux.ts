@@ -27,12 +27,10 @@ console.log(`[wasmux] module loaded (${bytes.byteLength} bytes), starting kernel
 const t0 = performance.now();
 
 try {
-  kernel.start();
-  console.log(`\n[wasmux] start_kernel returned after ${(performance.now() - t0).toFixed(0)}ms (unexpected)`);
-  process.exit(2);
-} catch (e) {
-  if (e instanceof ShellWait) {
-    // shell is up: drive the scripted session
+  try {
+    kernel.start();
+  } catch (e) {
+    if (!(e instanceof ShellWait)) throw e;
     for (const line of SCRIPT.split("\n")) {
       if (!line) continue;
       kernel.sendInput(line + "\n");
@@ -40,6 +38,9 @@ try {
     console.log(`\n[wasmux] shell session done after ${(performance.now() - t0).toFixed(0)}ms`);
     process.exit(0);
   }
+  console.log(`\n[wasmux] start_kernel returned after ${(performance.now() - t0).toFixed(0)}ms (unexpected)`);
+  process.exit(2);
+} catch (e) {
   if (e instanceof KernelExit) {
     console.log(`\n[wasmux] boot ended: wasm_exit(${e.code}) after ${(performance.now() - t0).toFixed(0)}ms`);
     process.exit(e.code === 0 ? 0 : 1);
